@@ -1159,6 +1159,23 @@
       "featured": false,
       "requiredDiscordRoleIds": [],
       "rewardDiscordRoleIds": []
+    },
+    {
+      "id": "mudar-nome-de-favela",
+      "name": "MUDAR NOME DE FAVELA",
+      "description": "Alteração do nome da favela",
+      "price": 24.99,
+      "category": "outros",
+      "tag": "",
+      "artClass": "art-vip",
+      "artSymbol": "",
+      "artTitle": "MUDAR NOME DE FAVELA",
+      "artCaption": "",
+      "image": "/assets/mudar-nome-de-favela.png",
+      "active": true,
+      "featured": false,
+      "requiredDiscordRoleIds": [],
+      "rewardDiscordRoleIds": []
     }
   ],
   "vipPlans": [
