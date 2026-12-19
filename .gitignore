@@ -1,0 +1,7 @@
+.env
+assets/uploads/*
+!assets/uploads/.gitkeep
+data/*.tmp
+
+node_modules/
+data/store.json

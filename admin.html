@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101011" />
+    <title>Painel administrativo — ZigZag</title>
+    <link rel="icon" type="image/png" href="/assets/zigzag-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/admin.css?v=20261218-3" />
+    <script src="/admin.js?v=20261218-1" defer></script>
+  </head>
+  <body class="admin-page">
+    <div class="top-strip"><span>ÁREA RESTRITA <b>•</b> ADMINISTRAÇÃO DA LOJA</span><a href="/">VOLTAR À LOJA ↗</a></div>
+    <header class="admin-header">
+      <a class="brand admin-brand" href="/" aria-label="Voltar à loja ZigZag"><img src="/assets/zigzag-logo.png" alt="ZigZag" /></a>
+      <div class="admin-heading"><span>PAINEL DE CONTROLE</span><h1>ADMINISTRAÇÃO</h1></div>
+      <a class="admin-store-link" href="/" target="_blank" rel="noreferrer">ABRIR LOJA <span>↗</span></a>
+      <span class="admin-user-label"><span class="admin-user-dot"></span> ADMINISTRADOR</span>
+      <button class="admin-logout" id="admin-logout" type="button" hidden>SAIR DA CONTA</button>
+    </header>
+
+    <main class="admin-main">
+      <section class="admin-login panel" id="login-panel">
+        <p class="section-kicker">ACESSO PROTEGIDO</p>
+        <h2>ENTRAR NO PAINEL</h2>
+        <p class="admin-intro">Use a conta administrativa configurada no servidor da loja.</p>
+        <form id="login-form">
+          <label>Usuário<input name="username" autocomplete="username" required maxlength="80" /></label>
+          <label>Senha<input name="password" type="password" autocomplete="current-password" required maxlength="256" /></label>
+          <button class="admin-primary" type="submit">ENTRAR</button>
+          <p class="form-message" id="login-message" role="alert"></p>
+        </form>
+      </section>
+
+      <section id="dashboard" hidden>
+        <div class="admin-layout">
+          <aside class="admin-sidebar">
+            <p class="sidebar-label">GESTÃO DA LOJA</p>
+            <nav class="admin-tabs" aria-label="Seções do painel">
+              <button class="admin-tab is-active" data-tab="overview" type="button"><span>▦</span> Visão geral</button>
+              <button class="admin-tab" data-tab="products" type="button"><span>▣</span> Produtos</button>
+              <button class="admin-tab" data-tab="categories" type="button"><span>▤</span> Catálogos</button>
+              <button class="admin-tab" data-tab="events" type="button"><span>✦</span> Eventos e banners</button>
+              <button class="admin-tab" data-tab="vip-plans" type="button"><span>♛</span> Gerenciar VIPs</button>
+              <button class="admin-tab" data-tab="orders" type="button"><span>▧</span> Pedidos <b class="sidebar-order-count" id="sidebar-order-count">0</b></button>
+            </nav>
+            <div class="sidebar-bottom">
+              <span class="admin-user-dot"></span>
+              <div><strong>Área administrativa</strong><small>Controle da loja ZigZag</small></div>
+            </div>
+          </aside>
+
+          <div class="admin-content">
+            <div class="content-toolbar">
+              <div><span class="toolbar-eyebrow">ZIGZAG / ADMINISTRAÇÃO</span><h2 id="current-section-title">Visão geral</h2></div>
+              <button class="admin-secondary refresh-button" id="refresh-dashboard" type="button"><span>↻</span> ATUALIZAR DADOS</button>
+            </div>
+            <div class="setup-notice" id="setup-notice"></div>
+
+        <section class="admin-section is-active" data-panel="overview">
+          <div class="welcome-row">
+            <div><p class="section-kicker">RESUMO DA OPERAÇÃO</p><h2>Visão geral da loja</h2><p>Acompanhe produtos, pedidos e a configuração da sua loja.</p></div>
+            <button class="admin-primary" id="overview-new-product" type="button">+ CADASTRAR PRODUTO</button>
+          </div>
+          <div class="metric-grid" id="metric-grid"></div>
+          <div class="overview-grid">
+            <section class="overview-card panel">
+              <div class="overview-card-heading"><div><p class="section-kicker">ACOMPANHAMENTO</p><h3>Pedidos recentes</h3></div><button class="text-action" data-go-tab="orders" type="button">VER TODOS →</button></div>
+              <div class="recent-orders" id="recent-orders"></div>
+            </section>
+            <section class="overview-card panel">
+              <div class="overview-card-heading"><div><p class="section-kicker">ATALHOS</p><h3>Ações rápidas</h3></div></div>
+              <div class="quick-actions">
+                <button data-go-tab="products" type="button"><span>＋</span><div><strong>Novo produto</strong><small>Adicionar item ao catálogo</small></div><b>→</b></button>
+                <button data-go-tab="events" type="button"><span>✦</span><div><strong>Editar destaque</strong><small>Gerenciar banners da loja</small></div><b>→</b></button>
+                <button data-go-tab="categories" type="button"><span>▤</span><div><strong>Organizar catálogos</strong><small>Criar e editar categorias</small></div><b>→</b></button>
+                <button data-go-tab="orders" type="button"><span>▧</span><div><strong>Revisar pedidos</strong><small>Confirmar pagamentos Pix</small></div><b>→</b></button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="admin-section" data-panel="products" hidden>
+          <div class="section-title"><div><p class="section-kicker">CATÁLOGO DA LOJA</p><h2>Produtos</h2></div><button class="admin-primary" id="new-product" type="button">+ NOVO PRODUTO</button></div>
+          <div class="list-toolbar panel">
+            <label class="list-search"><span>⌕</span><input id="product-list-search" type="search" placeholder="Buscar por nome ou descrição..." /></label>
+            <label class="list-filter">Status<select id="product-status-filter"><option value="all">Todos</option><option value="active">Ativos</option><option value="inactive">Inativos</option><option value="featured">Em destaque</option></select></label>
+            <span class="list-result-count" id="product-result-count"></span>
+          </div>
+          <form id="product-form" class="editor-form panel">
+            <input name="id" type="hidden" />
+            <div class="form-grid">
+              <label>Nome do produto<input name="name" required maxlength="100" /></label>
+              <label>Categoria<select name="category" required></select></label>
+              <label>Preço original (R$)<input name="price" type="number" min="0" step="0.01" required /></label>
+              <label>Etiqueta / promoção<input name="tag" maxlength="30" placeholder="Ex.: 30%, NOVO" /><small class="field-hint">Uma etiqueta percentual (ex.: 30%) aplica o desconto automaticamente ao preço.</small></label>
+              <label class="form-wide">Descrição<input name="description" required maxlength="240" /></label>
+              <label>Símbolo de arte<input name="artSymbol" maxlength="8" placeholder="✦" /></label>
+              <label>Texto da arte<input name="artTitle" maxlength="80" /></label>
+              <label>Legenda da arte<input name="artCaption" maxlength="80" /></label>
+              <label>Estilo visual<select name="artClass">
+                <option value="art-vip">Rubi</option><option value="art-slots">Grafite</option><option value="art-arcade">Crimson</option><option value="art-spectral">Vermelho escuro</option><option value="art-angel">Rosa claro</option><option value="art-rabbit">Vermelho queimado</option><option value="art-id">Carmesim</option><option value="art-coins">Vermelho suave</option><option value="art-keys">Coral</option>
+              </select></label>
+              <label class="form-wide">Imagem do produto (PNG, JPG ou WebP, até 5 MB)<input name="imageFile" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+              <label class="form-wide">Cargos Discord necessários (IDs separados por vírgula)<input name="requiredDiscordRoleIds" placeholder="Opcional — restringe a compra aos cargos indicados" /></label>
+              <label class="form-wide">Cargos Discord a liberar após confirmação (IDs separados por vírgula)<input name="rewardDiscordRoleIds" placeholder="Opcional — o bot precisa de permissão para gerenciar cargos" /></label>
+              <label class="check-label"><input name="active" type="checkbox" checked /> Produto ativo na loja</label>
+              <label class="check-label"><input name="featured" type="checkbox" /> Mostrar em ofertas em destaque</label>
+            </div>
+            <div class="image-preview-wrap"><img id="product-image-preview" alt="Prévia da imagem do produto" hidden /><span id="product-image-placeholder">Sem imagem selecionada</span><button id="remove-product-image" type="button" hidden>REMOVER IMAGEM</button></div>
+            <input name="image" type="hidden" />
+            <div class="form-actions"><button class="admin-primary" type="submit">SALVAR PRODUTO</button><button class="admin-secondary" id="cancel-product" type="button">LIMPAR FORMULÁRIO</button><span class="form-message" id="product-message" role="status"></span></div>
+          </form>
+          <div class="admin-list" id="product-list"></div>
+        </section>
+
+        <section class="admin-section" data-panel="categories" hidden>
+          <div class="section-title"><div><p class="section-kicker">ORGANIZAÇÃO DA LOJA</p><h2>Catálogos</h2></div></div>
+          <p class="section-description">Organize os produtos por coleções. Categorias com produtos associados não podem ser excluídas.</p>
+          <form id="category-form" class="inline-form panel">
+            <label>Nome do novo catálogo<input name="name" required maxlength="60" placeholder="Ex.: Skins raras" /></label>
+            <button class="admin-primary" type="submit">CRIAR CATÁLOGO</button>
+            <p class="form-message" id="category-message" role="status"></p>
+          </form>
+          <div class="admin-list" id="category-list"></div>
+        </section>
+
+        <section class="admin-section" data-panel="events" hidden>
+          <div class="section-title"><div><p class="section-kicker">BANNER DA PÁGINA INICIAL</p><h2>Eventos e promoções</h2></div><button class="admin-primary" id="new-event" type="button">+ NOVO BANNER</button></div>
+          <p class="section-description">Os banners ativos alternam automaticamente na página inicial. Organize a ordem para escolher qual aparece primeiro.</p>
+          <form id="event-form" class="editor-form panel">
+            <input name="id" type="hidden" />
+            <div class="form-grid">
+              <label>Chamada<input name="eyebrow" maxlength="60" placeholder="Ex.: OFERTA DA SEMANA" /></label>
+              <label>Título<input name="title" required maxlength="80" /></label>
+              <label class="form-wide">Descrição<textarea name="description" rows="3" maxlength="240" placeholder="Conte em poucas palavras o que torna esta oferta especial."></textarea><small class="field-hint">Uma frase curta funciona melhor no banner. Use **texto** para destacar uma palavra.</small></label>
+              <label>Texto do botão<input name="buttonText" maxlength="40" placeholder="VER OFERTA" /></label>
+              <label>Produto relacionado<select name="productId"><option value="">Nenhum</option></select></label>
+              <label class="form-wide">Imagem do evento<input name="imageFile" type="file" accept="image/png,image/jpeg,image/webp" /><small class="field-hint">Tamanho recomendado: 1600 × 450 px (proporção 3,56:1). Assim o banner fica inteiro, sem cortes nas laterais. PNG, JPG ou WebP até 5 MB.</small></label>
+              <label class="check-label"><input name="active" type="checkbox" checked /> Evento ativo</label>
+            </div>
+            <div class="image-preview-wrap event-image-preview-wrap"><img id="event-image-preview" alt="Prévia do banner na proporção recomendada" hidden /><span id="event-image-placeholder">Prévia do banner: 1600 × 450 px recomendado</span><button id="remove-event-image" type="button" hidden>REMOVER IMAGEM</button></div>
+            <input name="image" type="hidden" />
+            <div class="form-actions"><button class="admin-primary" type="submit">SALVAR EVENTO</button><button class="admin-secondary" id="cancel-event" type="button">LIMPAR FORMULÁRIO</button><span class="form-message" id="event-message" role="status"></span></div>
+          </form>
+          <div class="admin-list" id="event-list"></div>
+        </section>
+
+        <section class="admin-section" data-panel="vip-plans" hidden>
+          <div class="section-title"><div><p class="section-kicker">PLANOS DA LOJA</p><h2>Gerenciar VIPs</h2></div><button class="admin-primary" id="new-vip-plan" type="button">+ NOVO PLANO VIP</button></div>
+          <p class="section-description">Edite os planos, benefícios e ordem de exibição. Imagens podem ser enviadas ou informadas por URL HTTPS.</p>
+          <form id="vip-plan-form" class="editor-form panel">
+            <input name="id" type="hidden" />
+            <div class="form-grid">
+              <label>Nome do plano<input name="name" required maxlength="80" placeholder="VIP BÁSICO" /></label>
+              <label>Sub-tag<input name="subtitle" maxlength="60" placeholder="BENEFÍCIOS EXCLUSIVOS" /></label>
+              <label>Preço (R$)<input name="price" type="number" min="0" max="10000000" step="0.01" required /></label>
+              <label>Ordem de exibição<input name="sortOrder" type="number" min="0" max="100000" step="1" required /></label>
+              <label class="form-wide">Texto dos benefícios<textarea name="benefits" rows="6" placeholder="Um benefício por linha" required></textarea><small class="field-hint">Adicione ou remova benefícios mantendo um item por linha (até 30).</small></label>
+              <label class="form-wide">Detalhes do plano<textarea name="details" rows="3" maxlength="2000" placeholder="Informações exibidas em VER MAIS"></textarea></label>
+              <label>Texto do botão principal<input name="buttonText" maxlength="40" placeholder="ADICIONAR AO CARRINHO" /></label>
+              <label>Texto do botão de detalhes<input name="detailsButtonText" maxlength="40" placeholder="VER MAIS" /></label>
+              <label class="form-wide">Enviar imagem do pacote (PNG, JPG ou WebP, até 5 MB)<input name="imageFile" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+              <label class="form-wide">Ou informar URL HTTPS da imagem<input name="image" type="text" maxlength="800" placeholder="https://... ou /assets/uploads/..." autocomplete="url" /></label>
+              <label class="check-label"><input name="active" type="checkbox" checked /> Mostrar plano na loja</label>
+              <label class="check-label"><input name="recommended" type="checkbox" /> Marcar como recomendado</label>
+            </div>
+            <div class="image-preview-wrap vip-image-preview-wrap"><img id="vip-image-preview" alt="Prévia da imagem do plano VIP" hidden /><span id="vip-image-placeholder">Sem imagem selecionada — será exibida uma ilustração VIP.</span><button id="remove-vip-image" type="button" hidden>REMOVER IMAGEM</button></div>
+            <div class="form-actions"><button class="admin-primary" type="submit">SALVAR PLANO VIP</button><button class="admin-secondary" id="cancel-vip-plan" type="button">LIMPAR FORMULÁRIO</button><span class="form-message" id="vip-plan-message" role="status"></span></div>
+          </form>
+          <div class="admin-list" id="vip-plan-list"></div>
+        </section>
+
+        <section class="admin-section" data-panel="orders" hidden>
+          <div class="section-title"><div><p class="section-kicker">LIBERAÇÃO MANUAL APÓS CONFERIR O PIX</p><h2>Pedidos e cargos Discord</h2></div></div>
+          <p class="order-note">Confirme o pagamento fora do site antes de marcar como pago. Se houver cargos configurados no produto, o servidor tentará atribuí-los pelo bot Discord.</p>
+          <div class="list-toolbar panel">
+            <label class="list-search"><span>⌕</span><input id="order-search" type="search" placeholder="Buscar pedido, produto ou usuário..." /></label>
+            <label class="list-filter">Pagamento<select id="order-status-filter"><option value="all">Todos</option><option value="pending">Aguardando Pix</option><option value="paid">Pagos</option></select></label>
+            <span class="list-result-count" id="order-result-count"></span>
+          </div>
+          <div class="admin-list" id="order-list"></div>
+        </section>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div class="toast" id="admin-toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
