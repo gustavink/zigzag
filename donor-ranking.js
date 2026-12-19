@@ -1,4 +1,5 @@
 const RANKING_TIME_ZONE = "America/Sao_Paulo";
+const RANKING_START_AT = Date.parse("2026-12-19T05:35:00.000Z");
 
 function getRankingPeriod(date) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -37,6 +38,8 @@ function buildMonthlyDonorRanking(orders, now = new Date()) {
   const totalsByUser = new Map();
   for (const order of orders) {
     if (order?.status !== "paid" || periodForTimestamp(order.paidAt) !== period.key) continue;
+
+    if (new Date(order.paidAt).getTime() < RANKING_START_AT) continue;
 
     const discordUser = order.discordUser;
     const userId = typeof discordUser?.id === "string" ? discordUser.id : "";

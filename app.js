@@ -19,7 +19,6 @@ const heroNext = document.querySelector("#hero-next");
 const donorPeriod = document.querySelector("#donor-period");
 const donorPodium = document.querySelector("#donor-podium");
 const donorEmpty = document.querySelector("#donor-empty");
-const donorDemoNotice = document.querySelector("#donor-demo-notice");
 const vipViewport = document.querySelector("#vip-viewport");
 const vipTrack = document.querySelector("#vip-track");
 const vipPrevious = document.querySelector("#vip-prev");
@@ -127,11 +126,6 @@ const productRevealObserver = "IntersectionObserver" in window &&
     });
   }, { threshold: .12 })
   : null;
-const donorDemo = [
-  { position: 1, userId: "", username: "palermo154", avatar: "/assets/palermo154-avatar.png", total: 2450 },
-  { position: 2, userId: "", username: "pszera", avatar: "/assets/pszera-avatar.png", total: 550 },
-  { position: 3, userId: "", username: "sheik", avatar: "/assets/sheik-avatar.png", total: 350 },
-];
 
 function normalizeText(value) {
   return String(value || "")
@@ -351,9 +345,7 @@ function renderDonorRanking(ranking) {
   donorPeriod.dateTime = `${ranking.period}-01`;
   donorPodium.replaceChildren();
 
-  const isDemo = ranking.donors.length === 0;
-  const donors = isDemo ? donorDemo : ranking.donors;
-  donorDemoNotice.hidden = !isDemo;
+  const donors = ranking.donors;
   const displayOrder = [
     donors.find((donor) => donor.position === 2),
     donors.find((donor) => donor.position === 1),
@@ -412,9 +404,7 @@ function renderDonorRanking(ranking) {
   const hasDonors = displayOrder.length > 0;
   donorPodium.hidden = !hasDonors;
   donorEmpty.hidden = hasDonors;
-  donorEmpty.textContent = isDemo
-    ? "Exemplos visuais — os valores não representam compras reais."
-    : "Ainda não há contribuições confirmadas neste mês.";
+  donorEmpty.textContent = "Ainda não há contribuições confirmadas neste mês.";
 }
 
 async function loadDonorRanking() {
