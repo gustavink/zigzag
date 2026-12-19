@@ -1122,8 +1122,8 @@ setInterval(() => {
 }, 30_000).unref();
 
 const server = http.createServer(handleRequest);
-server.listen(PORT, "127.0.0.1", () => {
-  console.log(`ZigZag iniciado em http://127.0.0.1:${PORT}`);
+server.listen(PORT, process.env.PORT ? "0.0.0.0" : "127.0.0.1", () => {
+  console.log(`ZigZag iniciado na porta ${PORT}`);
   console.log(adminPasswordHash ? "Login administrativo configurado." : "Aviso: defina ADMIN_PASSWORD (mínimo 14 caracteres) para ativar o painel.");
   console.log(discordConfig.clientId && discordConfig.clientSecret ? "OAuth Discord configurado." : "Login Discord será ativado quando as credenciais estiverem no .env.");
   console.log(mercadoPagoClient
