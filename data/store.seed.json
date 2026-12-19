@@ -1176,6 +1176,23 @@
       "featured": false,
       "requiredDiscordRoleIds": [],
       "rewardDiscordRoleIds": []
+    },
+    {
+      "id": "combo-fac",
+      "name": "COMBO FAC",
+      "description": "Combo FAC",
+      "price": 149.99,
+      "category": "outros",
+      "tag": "",
+      "artClass": "art-vip",
+      "artSymbol": "",
+      "artTitle": "COMBO FAC",
+      "artCaption": "",
+      "image": "/assets/combo-fac.png",
+      "active": true,
+      "featured": false,
+      "requiredDiscordRoleIds": [],
+      "rewardDiscordRoleIds": []
     }
   ],
   "vipPlans": [
