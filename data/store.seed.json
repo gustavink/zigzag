@@ -544,7 +544,7 @@
       "artCaption": "COMBO EXCLUVO!",
       "image": "/assets/uploads/82fd3e07-c4b1-4ff8-aca7-74d4697037c9.jpg",
       "active": true,
-      "featured": true,
+      "featured": false,
       "requiredDiscordRoleIds": [],
       "rewardDiscordRoleIds": []
     },
