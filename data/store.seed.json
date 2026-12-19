@@ -535,7 +535,7 @@
       "id": "minigun-ak-arcanjo",
       "name": "MINIGUN AK ARCANJO",
       "description": "minigun personalizada",
-      "price": 0.1,
+      "price": 100,
       "category": "minigun",
       "tag": "30%",
       "artClass": "art-vip",
