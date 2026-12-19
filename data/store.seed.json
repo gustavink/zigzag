@@ -1142,6 +1142,23 @@
       "featured": false,
       "requiredDiscordRoleIds": [],
       "rewardDiscordRoleIds": []
+    },
+    {
+      "id": "minigun-personalizada",
+      "name": "MINIGUN PERSONALIZADA",
+      "description": "minigun personalizada",
+      "price": 100,
+      "category": "minigun",
+      "tag": "30%",
+      "artClass": "art-vip",
+      "artSymbol": "",
+      "artTitle": "MINIGUN PERSONALIZADA",
+      "artCaption": "",
+      "image": "/assets/minigun-17.png",
+      "active": true,
+      "featured": false,
+      "requiredDiscordRoleIds": [],
+      "rewardDiscordRoleIds": []
     }
   ],
   "vipPlans": [
