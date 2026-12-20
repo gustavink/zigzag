@@ -1193,6 +1193,40 @@
       "featured": false,
       "requiredDiscordRoleIds": [],
       "rewardDiscordRoleIds": []
+    },
+    {
+      "id": "caveirao-branco",
+      "name": "CAVEIRÃO BRANCO",
+      "description": "Uso exclusivo da polícia no servidor.",
+      "price": 49.99,
+      "category": "brindados",
+      "tag": "",
+      "artClass": "art-vip",
+      "artSymbol": "",
+      "artTitle": "CAVEIRÃO BRANCO",
+      "artCaption": "",
+      "image": "/assets/uploads/d5a9b581-bb09-466b-9d3c-359912c015ec.jpeg",
+      "active": true,
+      "featured": false,
+      "requiredDiscordRoleIds": [],
+      "rewardDiscordRoleIds": []
+    },
+    {
+      "id": "caveirao-preto",
+      "name": "CAVEIRÃO PRETO",
+      "description": "Uso exclusivo da polícia no servidor.",
+      "price": 49.99,
+      "category": "brindados",
+      "tag": "",
+      "artClass": "art-vip",
+      "artSymbol": "",
+      "artTitle": "CAVEIRÃO PRETO",
+      "artCaption": "",
+      "image": "/assets/uploads/c2d69e58-fb7f-48e7-b8db-7c26ed2c5c90.jpeg",
+      "active": true,
+      "featured": false,
+      "requiredDiscordRoleIds": [],
+      "rewardDiscordRoleIds": []
     }
   ],
   "vipPlans": [
