@@ -667,6 +667,21 @@ async function handleApi(request, response, url) {
     return send(response, 200, { categories });
   }
 
+  const productCategoryChange = pathname.match(/^\/api\/admin\/products\/([a-z0-9-]+)\/category$/);
+  if (request.method === "PATCH" && productCategoryChange) {
+    const body = await readJson(request);
+    const store = readStore();
+    const product = store.products.find((entry) => entry.id === productCategoryChange[1]);
+    if (!product) return fail(response, 404, "Produto não encontrado.");
+    const category = text(body.category, 60);
+    if (!store.categories.some((entry) => entry.id === category)) {
+      return fail(response, 400, "Selecione uma categoria existente.");
+    }
+    product.category = category;
+    writeStore(store);
+    return send(response, 200, { product });
+  }
+
   if (request.method === "PUT" && pathname === "/api/admin/products") {
     const body = await readJson(request);
     const store = readStore();

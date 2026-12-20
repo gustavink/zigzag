@@ -27,6 +27,8 @@ const adminToast = document.querySelector("#admin-toast");
 
 let store = null;
 let toastTimer;
+let categoryDraft = null;
+const openCategoryIds = new Set();
 
 async function api(url, options = {}) {
   const response = await fetch(url, {
@@ -294,8 +296,9 @@ function renderRecentOrders() {
 }
 
 function renderCategories() {
+  if (!categoryDraft) categoryDraft = store.categories.map((category) => ({ ...category }));
   categoryList.replaceChildren();
-  store.categories.forEach((category, index) => {
+  categoryDraft.forEach((category, index) => {
     const row = document.createElement("article");
     row.className = "admin-row category-row";
     const input = document.createElement("input");
@@ -303,12 +306,23 @@ function renderCategories() {
     input.maxLength = 60;
     input.setAttribute("aria-label", `Nome do catálogo ${category.id}`);
     input.addEventListener("input", () => {
-      store.categories[index].name = input.value;
+      category.name = input.value;
+      updateCategorySaveState();
     });
+    const products = store.products.filter((product) => product.category === category.id);
     const count = document.createElement("span");
     count.className = "category-count";
-    count.textContent = `${store.products.filter((product) => product.category === category.id).length} produtos`;
+    count.textContent = `${products.length} ${products.length === 1 ? "produto" : "produtos"}`;
+    const actions = document.createElement("div");
+    actions.className = "row-actions category-actions";
+    const up = makeButton("↑", "admin-secondary move-button", () => moveCategory(index, -1));
+    const down = makeButton("↓", "admin-secondary move-button", () => moveCategory(index, 1));
+    up.setAttribute("aria-label", `Mover ${category.name} para cima`);
+    down.setAttribute("aria-label", `Mover ${category.name} para baixo`);
+    up.disabled = index === 0;
+    down.disabled = index === categoryDraft.length - 1;
     const remove = makeButton("EXCLUIR", "admin-danger", async () => {
+      if (hasCategoryChanges()) return toast("Salve ou descarte as alterações dos catálogos primeiro.");
       if (!window.confirm(`Excluir o catálogo "${category.name}"?`)) return;
       const next = store.categories.filter((entry) => entry.id !== category.id);
       try {
@@ -319,23 +333,105 @@ function renderCategories() {
         toast(error.message);
       }
     });
-    row.append(input, count, remove);
+    remove.disabled = products.length > 0;
+    if (remove.disabled) remove.title = "Mova os produtos antes de excluir esta categoria.";
+    actions.append(up, down, remove);
+    row.append(input, count, actions);
+    if (products.length) {
+      const details = document.createElement("details");
+      details.className = "category-products";
+      details.open = openCategoryIds.has(category.id);
+      details.addEventListener("toggle", () => {
+        if (details.open) openCategoryIds.add(category.id);
+        else openCategoryIds.delete(category.id);
+      });
+      const summary = document.createElement("summary");
+      summary.textContent = "Ver produtos e mover para outra categoria";
+      details.append(summary);
+      products.forEach((product) => {
+        const item = document.createElement("div");
+        item.className = "category-product-row";
+        const name = document.createElement("span");
+        name.textContent = product.name;
+        const select = document.createElement("select");
+        select.setAttribute("aria-label", `Categoria de ${product.name}`);
+        store.categories.forEach((entry) => {
+          const option = document.createElement("option");
+          option.value = entry.id;
+          option.textContent = entry.name;
+          select.append(option);
+        });
+        select.value = category.id;
+        const move = makeButton("MOVER", "admin-secondary", async () => {
+          if (hasCategoryChanges()) return toast("Salve ou descarte as alterações dos catálogos primeiro.");
+          move.disabled = true;
+          try {
+            await api(`/api/admin/products/${encodeURIComponent(product.id)}/category`, {
+              method: "PATCH",
+              body: JSON.stringify({ category: select.value }),
+            });
+            await refreshStore();
+            toast("Produto movido.");
+          } catch (error) {
+            toast(error.message);
+            move.disabled = select.value === category.id;
+          }
+        });
+        move.disabled = true;
+        select.addEventListener("change", () => { move.disabled = select.value === category.id; });
+        item.append(name, select, move);
+        details.append(item);
+      });
+      row.append(details);
+    }
     categoryList.append(row);
   });
-  const saveButton = makeButton("SALVAR NOMES", "admin-primary", async () => {
+  const saveButton = makeButton("SALVAR ALTERAÇÕES", "admin-primary", async () => {
+    const categories = categoryDraft.map((category) => ({ ...category, name: category.name.trim() }));
+    if (categories.some((category) => !category.name)) return toast("Preencha todos os nomes.");
+    if (new Set(categories.map((category) => normalize(category.name))).size !== categories.length) {
+      return toast("Os nomes das categorias precisam ser diferentes.");
+    }
+    saveButton.disabled = true;
     try {
-      await api("/api/admin/categories", { method: "PUT", body: JSON.stringify({ categories: store.categories }) });
+      await api("/api/admin/categories", { method: "PUT", body: JSON.stringify({ categories }) });
       await refreshStore();
       toast("Catálogos atualizados.");
     } catch (error) {
       toast(error.message);
-      refreshStore();
+      updateCategorySaveState();
     }
   });
+  saveButton.id = "category-save";
+  const discardButton = makeButton("DESCARTAR", "admin-secondary", () => {
+    categoryDraft = null;
+    renderCategories();
+  });
+  discardButton.id = "category-discard";
   const footer = document.createElement("div");
-  footer.className = "list-footer";
-  footer.append(saveButton);
+  footer.className = "list-footer category-footer";
+  footer.append(discardButton, saveButton);
   categoryList.append(footer);
+  updateCategorySaveState();
+}
+
+function hasCategoryChanges() {
+  return Boolean(categoryDraft && JSON.stringify(categoryDraft) !== JSON.stringify(store.categories));
+}
+
+function updateCategorySaveState() {
+  const changed = hasCategoryChanges();
+  const save = document.querySelector("#category-save");
+  const discard = document.querySelector("#category-discard");
+  if (save) save.disabled = !changed;
+  if (discard) discard.disabled = !changed;
+}
+
+function moveCategory(index, offset) {
+  const target = index + offset;
+  if (target < 0 || target >= categoryDraft.length) return;
+  [categoryDraft[index], categoryDraft[target]] = [categoryDraft[target], categoryDraft[index]];
+  renderCategories();
 }
 
 function renderEvents() {
@@ -523,6 +619,7 @@ function createEmpty(text) {
 
 async function refreshStore() {
   store = await api("/api/admin/store");
+  categoryDraft = null;
   store.vipPlans = Array.isArray(store.vipPlans) ? store.vipPlans : [];
   renderStatus();
   renderProducts();
@@ -922,6 +1019,7 @@ productForm.addEventListener("submit", async (event) => {
 
 categoryForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (hasCategoryChanges()) return message(document.querySelector("#category-message"), "Salve ou descarte as alterações primeiro.", true);
   const name = String(new FormData(categoryForm).get("name") || "").trim();
   const id = slugify(name);
   if (!id) return message(document.querySelector("#category-message"), "Informe um nome válido.", true);
