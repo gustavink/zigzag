@@ -184,20 +184,12 @@ function requireAdmin(request, response) {
   return true;
 }
 
-function readStore() {
-  try {
-    return JSON.parse(fs.readFileSync(STORE_FILE, "utf8"));
-  } catch (error) {
-    console.error("Erro ao ler data/store.json:", error);
-    throw new Error("Não foi possível carregar os dados da loja.");
-  }
-}
-
-function writeStore(store) {
-  const temporaryFile = `${STORE_FILE}.${crypto.randomUUID()}.tmp`;
-  fs.writeFileSync(temporaryFile, `${JSON.stringify(store, null, 2)}\n`, { flag: "wx" });
-  fs.renameSync(temporaryFile, STORE_FILE);
-}
+const { createStoreStorage } = require("./store-storage");
+const storage = process.env.DATABASE_URL
+  ? require("./postgres-store").createPostgresStore(process.env.DATABASE_URL)
+  : createStoreStorage({ filePath: STORE_FILE, uploadDir: UPLOAD_DIR });
+const readStore = () => storage.read();
+const writeStore = (store) => storage.write(store);
 
 async function readBody(request, limit = MAX_JSON_BYTES) {
   const chunks = [];
@@ -394,7 +386,7 @@ async function markOrderPaid(order) {
     await deliverCityOrder(order.id);
     return;
   }
-  const store = readStore();
+  const store = (await readStore());
   const persistedOrder = store.orders.find((entry) => entry.id === order.id);
   if (!persistedOrder || persistedOrder.status === "paid") return;
 
@@ -411,7 +403,7 @@ async function markOrderPaid(order) {
     persistedOrder.roleError = "Configure o bot Discord e o servidor antes de liberar os cargos.";
   }
   persistedOrder.deliveryStatus = cityDeliveryUrl ? "pending" : "not_configured";
-  writeStore(store);
+  await writeStore(store);
 
   if (rewardRoles.length && discordRewardsConfigured) {
     try {
@@ -426,7 +418,7 @@ async function markOrderPaid(order) {
       persistedOrder.roleStatus = "failed";
       persistedOrder.roleError = error.message;
     }
-    writeStore(store);
+    await writeStore(store);
   }
   await deliverCityOrder(persistedOrder.id);
 }
@@ -435,19 +427,19 @@ const cityDeliveriesInProgress = new Set();
 
 async function deliverCityOrder(orderId) {
   if (!cityDeliveryUrl || cityDeliveriesInProgress.has(orderId)) return;
-  const store = readStore();
+  const store = (await readStore());
   const order = store.orders.find((entry) => entry.id === orderId);
   if (!order || order.status !== "paid" || order.deliveryStatus === "delivered") return;
   if (!/^\d{1,12}$/.test(String(order.cityUserId || ""))) {
     order.deliveryStatus = "failed";
     order.deliveryError = "O pedido não contém um ID válido da cidade.";
-    writeStore(store);
+    await writeStore(store);
     return;
   }
   cityDeliveriesInProgress.add(orderId);
   order.deliveryStatus = "sending";
   order.deliveryError = "";
-  writeStore(store);
+  await writeStore(store);
   try {
     const response = await fetch(cityDeliveryUrl, {
       method: "POST",
@@ -464,21 +456,21 @@ async function deliverCityOrder(orderId) {
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`API da cidade respondeu HTTP ${response.status}.`);
-    const latest = readStore();
+    const latest = (await readStore());
     const latestOrder = latest.orders.find((entry) => entry.id === orderId);
     if (latestOrder) {
       latestOrder.deliveryStatus = "delivered";
       latestOrder.deliveredAt = new Date().toISOString();
       latestOrder.deliveryError = "";
-      writeStore(latest);
+      await writeStore(latest);
     }
   } catch (error) {
-    const latest = readStore();
+    const latest = (await readStore());
     const latestOrder = latest.orders.find((entry) => entry.id === orderId);
     if (latestOrder) {
       latestOrder.deliveryStatus = "failed";
       latestOrder.deliveryError = error.message;
-      writeStore(latest);
+      await writeStore(latest);
     }
     console.error("Falha ao entregar pedido na cidade:", error.message);
   } finally {
@@ -499,21 +491,21 @@ async function confirmMercadoPagoPayment(order, paymentData) {
     console.error("Pagamento aprovado não corresponde ao pedido:", order.id);
     return false;
   }
-  const store = readStore();
+  const store = (await readStore());
   const persistedOrder = store.orders.find((entry) => entry.id === order.id);
   if (!persistedOrder) return false;
   persistedOrder.mercadoPagoPaymentId = String(paymentData.id);
   persistedOrder.mercadoPagoStatus = paymentData.status;
   persistedOrder.mercadoPagoStatusDetail = paymentData.status_detail || "";
   persistedOrder.mercadoPagoPaidAmount = paidAmount;
-  writeStore(store);
+  await writeStore(store);
   await markOrderPaid(persistedOrder);
   return true;
 }
 
 async function reconcilePendingPayments() {
   if (!mercadoPagoClient) return;
-  const pendingOrders = readStore().orders
+  const pendingOrders = (await readStore()).orders
     .filter((order) => order.status === "pending" && order.paymentProvider === "mercadopago-pix" && order.mercadoPagoPaymentId)
     .slice(0, 50);
   for (const order of pendingOrders) {
@@ -524,13 +516,13 @@ async function reconcilePendingPayments() {
       if (payment.status === "approved") {
         await confirmMercadoPagoPayment(order, payment);
       } else {
-        const store = readStore();
+        const store = (await readStore());
         const persistedOrder = store.orders.find((entry) => entry.id === order.id);
         if (persistedOrder) {
           persistedOrder.mercadoPagoStatus = payment.status || "pending";
           persistedOrder.mercadoPagoStatusDetail = payment.status_detail || "";
           if (["expired", "cancelled", "rejected"].includes(payment.status)) persistedOrder.status = payment.status;
-          writeStore(store);
+          await writeStore(store);
         }
       }
     } catch (error) {
@@ -549,11 +541,11 @@ async function handleApi(request, response, url) {
       !requireAdmin(request, response)) return;
 
   if (request.method === "GET" && pathname === "/api/storefront") {
-    return send(response, 200, publicStore(readStore()));
+    return send(response, 200, publicStore((await readStore())));
   }
 
   if (request.method === "GET" && pathname === "/api/leaderboard") {
-    const store = readStore();
+    const store = (await readStore());
     return send(response, 200, buildMonthlyDonorRanking(store.orders));
   }
 
@@ -633,7 +625,7 @@ async function handleApi(request, response, url) {
   }
 
   if (request.method === "GET" && pathname === "/api/admin/store") {
-    const store = readStore();
+    const store = (await readStore());
     return send(response, 200, {
       ...store,
       configuration: {
@@ -650,7 +642,7 @@ async function handleApi(request, response, url) {
   if (request.method === "PUT" && pathname === "/api/admin/categories") {
     const body = await readJson(request);
     if (!Array.isArray(body.categories) || body.categories.length > 30) return fail(response, 400, "Lista de categorias inválida.");
-    const store = readStore();
+    const store = (await readStore());
     const categories = body.categories.map((category) => {
       const id = text(category.id, 60);
       const name = text(category.name, 60);
@@ -663,14 +655,14 @@ async function handleApi(request, response, url) {
       return fail(response, 409, "Não é possível excluir uma categoria que ainda tem produtos.");
     }
     store.categories = categories;
-    writeStore(store);
+    await writeStore(store);
     return send(response, 200, { categories });
   }
 
   const productCategoryChange = pathname.match(/^\/api\/admin\/products\/([a-z0-9-]+)\/category$/);
   if (request.method === "PATCH" && productCategoryChange) {
     const body = await readJson(request);
-    const store = readStore();
+    const store = (await readStore());
     const product = store.products.find((entry) => entry.id === productCategoryChange[1]);
     if (!product) return fail(response, 404, "Produto não encontrado.");
     const category = text(body.category, 60);
@@ -678,48 +670,48 @@ async function handleApi(request, response, url) {
       return fail(response, 400, "Selecione uma categoria existente.");
     }
     product.category = category;
-    writeStore(store);
+    await writeStore(store);
     return send(response, 200, { product });
   }
 
   if (request.method === "PUT" && pathname === "/api/admin/products") {
     const body = await readJson(request);
-    const store = readStore();
+    const store = (await readStore());
     const product = validateProduct(body.product, store);
     const index = store.products.findIndex((entry) => entry.id === product.id);
     if (index >= 0) store.products[index] = product;
     else store.products.push(product);
-    writeStore(store);
+    await writeStore(store);
     return send(response, 200, { product });
   }
 
   const productDelete = pathname.match(/^\/api\/admin\/products\/([a-z0-9-]+)$/);
   if (request.method === "DELETE" && productDelete) {
-    const store = readStore();
+    const store = (await readStore());
     const productId = productDelete[1];
     store.products = store.products.filter((product) => product.id !== productId);
     store.events = store.events.map((event) => event.productId === productId ? { ...event, productId: "" } : event);
-    writeStore(store);
+    await writeStore(store);
     return send(response, 200, { ok: true });
   }
 
   if (request.method === "PUT" && pathname === "/api/admin/events") {
     const body = await readJson(request);
     if (!Array.isArray(body.events) || body.events.length > 20) return fail(response, 400, "Lista de eventos inválida.");
-    const store = readStore();
+    const store = (await readStore());
     const events = body.events.map((event) => validateEvent(event, store));
     if (new Set(events.map((event) => event.id)).size !== events.length) return fail(response, 400, "Os IDs dos eventos não podem se repetir.");
     store.events = events;
-    writeStore(store);
+    await writeStore(store);
     return send(response, 200, { events });
   }
 
   if (request.method === "PUT" && pathname === "/api/admin/vip-plans") {
     const body = await readJson(request);
-    const store = readStore();
+    const store = (await readStore());
     const vipPlans = validateVipPlans(body.vipPlans, store.products.map((product) => product.id));
     store.vipPlans = vipPlans;
-    writeStore(store);
+    await writeStore(store);
     return send(response, 200, { vipPlans });
   }
 
@@ -735,10 +727,9 @@ async function handleApi(request, response, url) {
     };
     const type = match[1];
     if (!signatures[type]) return fail(response, 415, "O arquivo não corresponde ao formato de imagem informado.");
-    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
     const extension = type === "jpeg" ? "jpg" : type;
     const filename = `${crypto.randomUUID()}.${extension}`;
-    fs.writeFileSync(path.join(UPLOAD_DIR, filename), buffer, { flag: "wx" });
+    await storage.putImage(filename, buffer);
     return send(response, 201, { image: `/assets/uploads/${filename}` });
   }
 
@@ -760,7 +751,7 @@ async function handleApi(request, response, url) {
       return fail(response, 400, "O carrinho precisa conter pelo menos um produto.");
     }
 
-    const store = readStore();
+    const store = (await readStore());
     const items = [];
     for (const requested of body.items) {
       const product = store.products.find((entry) => entry.id === requested.id && entry.active);
@@ -859,7 +850,7 @@ async function handleApi(request, response, url) {
         mercadoPagoPixExpiresAt: expiresAt.toISOString(),
       };
       store.orders.unshift(order);
-      writeStore(store);
+      await writeStore(store);
       return send(response, 201, {
         order,
         paymentId: String(payment.id),
@@ -892,14 +883,14 @@ async function handleApi(request, response, url) {
     if (!requireSameOrigin(request)) return fail(response, 403, "Origem não autorizada.");
     const session = getSession(request);
     if (!session?.discordUser) return fail(response, 401, "Conecte sua conta Discord.");
-    const store = readStore();
+    const store = (await readStore());
     const order = store.orders.find((entry) =>
       entry.id === pixStatusMatch[1] && entry.discordUser.id === session.discordUser.id,
     );
     if (!order) return fail(response, 404, "Pedido não encontrado.");
     if (order.status === "paid") {
       await deliverCityOrder(order.id);
-      const latestOrder = readStore().orders.find((entry) => entry.id === order.id) || order;
+      const latestOrder = (await readStore()).orders.find((entry) => entry.id === order.id) || order;
       return send(response, 200, { status: "approved", order: latestOrder });
     }
     if (!mercadoPagoClient || !order.mercadoPagoPaymentId) {
@@ -913,9 +904,9 @@ async function handleApi(request, response, url) {
       if (payment.status === "expired" || payment.status === "cancelled" || payment.status === "rejected") {
         order.status = payment.status;
       }
-      writeStore(store);
+      await writeStore(store);
       if (payment.status === "approved") await confirmMercadoPagoPayment(order, payment);
-      const updatedOrder = readStore().orders.find((entry) => entry.id === order.id) || order;
+      const updatedOrder = (await readStore()).orders.find((entry) => entry.id === order.id) || order;
       return send(response, 200, {
         status: updatedOrder.status === "paid" ? "approved" : (payment.status === "approved" ? "pending" : payment.status || "pending"),
         order: updatedOrder,
@@ -956,14 +947,14 @@ async function handleApi(request, response, url) {
           const payment = new Payment(mercadoPagoClient);
           const paymentData = await payment.get({ id: dataId });
           const externalReference = paymentData.external_reference;
-          const store = readStore();
+          const store = (await readStore());
           const order = store.orders.find((entry) => entry.id === externalReference);
           if (!order) return;
 
           order.mercadoPagoPaymentId = String(paymentData.id);
           order.mercadoPagoStatus = paymentData.status || "";
           order.mercadoPagoStatusDetail = paymentData.status_detail || "";
-          writeStore(store);
+          await writeStore(store);
           if (paymentData.status === "approved") await confirmMercadoPagoPayment(order, paymentData);
         } catch (error) {
           console.error("Falha ao reconciliar pagamento Mercado Pago:", error.message);
@@ -1071,6 +1062,12 @@ async function handleRequest(request, response) {
   }
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   try {
+    if (process.env.DATABASE_URL && ["GET", "HEAD"].includes(request.method) && url.pathname.startsWith("/assets/uploads/")) {
+      const image = await storage.getImage(url.pathname.slice("/assets/uploads/".length));
+      if (!image) return fail(response, 404, "Imagem não encontrada.");
+      response.writeHead(200, { "Content-Type": image.contentType, "Cache-Control": "public, max-age=3600" });
+      return response.end(request.method === "HEAD" ? undefined : image.content);
+    }
     if (request.method === "GET" && url.pathname.startsWith("/checkout/")) {
       const routeStatus = url.pathname.split("/").pop();
       const paymentId = url.searchParams.get("payment_id")
@@ -1082,7 +1079,7 @@ async function handleRequest(request, response) {
         try {
           const payment = new Payment(mercadoPagoClient);
           const paymentData = await payment.get({ id: paymentId });
-          const store = readStore();
+          const store = (await readStore());
           const order = store.orders.find((entry) =>
             entry.id === (paymentData.external_reference || externalReference),
           );
@@ -1090,7 +1087,7 @@ async function handleRequest(request, response) {
             order.mercadoPagoPaymentId = String(paymentData.id);
             order.mercadoPagoStatus = paymentData.status || "";
             order.mercadoPagoStatusDetail = paymentData.status_detail || "";
-            writeStore(store);
+            await writeStore(store);
             if (paymentData.status === "approved") await confirmMercadoPagoPayment(order, paymentData);
           }
         } catch (error) {
@@ -1114,23 +1111,30 @@ async function handleRequest(request, response) {
   }
 }
 
+async function startServer() {
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-if (!fs.existsSync(STORE_FILE)) {
-  throw new Error("data/store.json não existe. Verifique a instalação da loja.");
+if (process.env.RENDER && !process.env.DATABASE_URL) throw new Error("Configure o banco antes de iniciar no Render.");
+if (process.env.DATABASE_URL) {
+  const { loadImport } = require("./store-db");
+  await storage.initialize(() => loadImport(path.join(DATA_DIR, "store.seed.json"), UPLOAD_DIR));
+} else {
+  await storage.initialize();
 }
 setInterval(() => {
   const now = Date.now();
   for (const [token, session] of sessions) if (session.expiresAt <= now) sessions.delete(token);
   for (const [ip, attempt] of loginAttempts) if (attempt.resetAt <= now) loginAttempts.delete(ip);
 }, 60_000).unref();
-setInterval(() => {
+setInterval(async () => {
   if (!cityDeliveryUrl) return;
-  for (const order of readStore().orders) {
-    if (order.status === "paid" && order.cityUserId && order.deliveryStatus !== "delivered") {
-      deliverCityOrder(order.id).catch((error) => console.error("Falha ao repetir entrega na cidade:", error.message));
+  try {
+    for (const order of (await readStore()).orders) {
+      if (order.status === "paid" && order.cityUserId && order.deliveryStatus !== "delivered") {
+        deliverCityOrder(order.id).catch((error) => console.error("Falha ao repetir entrega na cidade:", error.message));
+      }
     }
-  }
+  } catch (error) { console.error("Falha ao carregar entregas:", error.message); }
 }, 30_000).unref();
 setInterval(() => {
   reconcilePendingPayments().catch((error) => console.error("Falha na reconciliação automática de pagamentos:", error.message));
@@ -1147,5 +1151,13 @@ server.listen(PORT, process.env.PORT ? "0.0.0.0" : "127.0.0.1", () => {
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => server.close(() => process.exit(0)));
+  process.on(signal, () => server.close(() => storage.close().finally(() => process.exit(0))));
 }
+
+}
+
+startServer().catch(async (error) => {
+  console.error("Falha ao iniciar armazenamento:", error.message);
+  await storage.close().catch(() => {});
+  process.exitCode = 1;
+});
