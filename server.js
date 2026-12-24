@@ -546,7 +546,11 @@ async function handleApi(request, response, url) {
 
   if (request.method === "GET" && pathname === "/api/leaderboard") {
     const store = (await readStore());
-    return send(response, 200, buildMonthlyDonorRanking(store.orders));
+    const ranking = buildMonthlyDonorRanking(store.orders);
+    return send(response, 200, {
+      ...ranking,
+      donors: ranking.donors.map(({ total, ...donor }) => donor),
+    });
   }
 
   if (request.method === "GET" && pathname === "/api/auth/me") {

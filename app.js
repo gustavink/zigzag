@@ -355,7 +355,7 @@ function renderDonorRanking(ranking) {
   displayOrder.forEach((donor) => {
     const card = document.createElement("article");
     card.className = `donor-card donor-place-${donor.position}`;
-    card.setAttribute("aria-label", `${donor.position}º lugar: ${donor.username}, ${formatCurrency(donor.total)}`);
+    card.setAttribute("aria-label", `${donor.position}º lugar: ${donor.username}`);
 
     const profile = document.createElement("div");
     profile.className = "donor-profile";
@@ -381,9 +381,6 @@ function renderDonorRanking(ranking) {
     const name = document.createElement("strong");
     name.className = "donor-name";
     name.textContent = donor.username;
-    const total = document.createElement("span");
-    total.className = "donor-total";
-    total.textContent = formatCurrency(donor.total);
     profile.append(avatar, name);
     if (donor.userId) {
       const userId = document.createElement("span");
@@ -391,8 +388,6 @@ function renderDonorRanking(ranking) {
       userId.textContent = `#${donor.userId}`;
       profile.append(userId);
     }
-    profile.append(total);
-
     const step = document.createElement("div");
     step.className = "donor-step";
     step.setAttribute("aria-hidden", "true");

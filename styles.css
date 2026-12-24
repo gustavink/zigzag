@@ -2279,26 +2279,6 @@ main { width: min(1500px, 92%); }
   white-space: nowrap;
 }
 .donor-id { max-width: 100%; overflow-wrap: anywhere; color: #969196; font-size: 12px; }
-.donor-total {
-  max-width: 100%;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 4px;
-  padding: 7px 12px;
-  border: 1px solid #696a70;
-  border-radius: 9px;
-  background: #111114c9;
-  color: #e4e3e5;
-  font-size: 13px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.donor-total::before { color: #c6c7cb; content: "◉"; font-size: 16px; }
-.donor-place-1 .donor-total { border-color: #856122; color: #ffcf5e; }
-.donor-place-1 .donor-total::before { color: #ffc545; }
-.donor-place-3 .donor-total { border-color: #78472f; color: #efa06c; }
-.donor-place-3 .donor-total::before { color: #e48a4d; }
 .donor-step {
   width: min(100%, 250px);
   display: grid;
